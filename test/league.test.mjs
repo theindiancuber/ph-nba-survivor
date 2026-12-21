@@ -147,6 +147,10 @@ test('head to head and autopilot', () => {
   // a burned 1 on PTS: best PTS is 2 (64) vs 3 (60); REB 1 (48); AST: 3 left (12).
   // WIN: BOS 3 games × 6/8 = 2.25 beats OKC 2 × 7/8 = 1.75 and DEN 4 × 2/8 = 1.
   assert.deepEqual(auto, { PTS: 2, REB: 1, AST: 3, WIN: 1610612738 });
+  // A player already lined up for a later week in that slot is left alone (he'd be burned for that week).
+  const queued = autopilotPicks(L, 'a', 2, {}, players, games, { DEN: { w: 1, l: 5 }, BOS: { w: 5, l: 1 }, OKC: { w: 6, l: 0 } }, { PTS: new Set([2]), REB: new Set([1]) });
+  assert.equal(queued.PTS, 3);
+  assert.notEqual(queued.REB, 1);
 });
 
 test('commissioner stats: burn ledger, firepower, contrarians, records', async () => {

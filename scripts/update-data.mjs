@@ -311,7 +311,13 @@ export async function syncSupabase({ weeks, players, teams, totals, now }) {
       // A Copycat slot is meant to stay empty: nothing to fill.
       for (const slot of LEAGUE.slots) if (!current[slot] && copycats.has(`${pr.id}|${slot}`)) current[slot] = { copycat: true };
       if (LEAGUE.slots.every(s => current[s])) continue;
-      const chosen = autopilotPicks(league, pr.id, w.week, current, players, w.gamesByTeam, teams);
+      // Players they've already lined up in a slot for a later week stay free for that week.
+      const queued = {};
+      for (const p of picks) {
+        if (p.user_id !== pr.id || p.week <= w.week || p.auto) continue;
+        for (const pid of [p.player_id, p.alt_id]) if (pid != null) (queued[p.slot] ||= new Set()).add(pid);
+      }
+      const chosen = autopilotPicks(league, pr.id, w.week, current, players, w.gamesByTeam, teams, queued);
       for (const [slot, pid] of Object.entries(chosen)) {
         rows.push({ user_id: pr.id, week: w.week, slot, player_id: pid, alt_id: null, double_down: false, auto: true });
       }
