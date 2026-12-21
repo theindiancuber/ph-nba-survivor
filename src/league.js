@@ -773,7 +773,9 @@ export function teamProjection(record, games) {
 }
 
 // Autopilot: fill empty slots with the best unburned projected week.
-export function autopilotPicks(league, userId, week, current, players, gamesByTeam, teams = {}) {
+// queued: the user's own picks for later weeks, as { slot: Set of player ids }. Autopilot leaves those
+// players alone, so it never burns a player someone has already lined up for that slot.
+export function autopilotPicks(league, userId, week, current, players, gamesByTeam, teams = {}, queued = {}) {
   const used = new Set(Object.values(current).flatMap(p => [p.player_id, p.alt_id]).filter(x => x != null));
   const chosen = {};
   for (const slot of SLOTS) {
@@ -782,7 +784,7 @@ export function autopilotPicks(league, userId, week, current, players, gamesByTe
       ? Object.entries(TEAMS).map(([tri, t]) => ({ id: t.id, proj: teamProjection(teams[tri], gamesByTeam[tri]), tie: 0 }))
       : Object.values(players).filter(pl => eligible(pl, slot)).map(pl => ({ id: pl.id, proj: projection(pl, slot, gamesByTeam[pl.team]), tie: pl.avg?.[INFO[slot].avg] || 0 }));
     const best = pool
-      .filter(c => !used.has(c.id) && !blockedReason(league, userId, slot, c.id))
+      .filter(c => !used.has(c.id) && !queued[slot]?.has(c.id) && !blockedReason(league, userId, slot, c.id))
       .sort((a, b) => b.proj - a.proj || b.tie - a.tie || a.id - b.id)[0];
     if (best) { chosen[slot] = best.id; used.add(best.id); }
   }
